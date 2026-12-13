@@ -192,7 +192,7 @@ class LauncherBridgeService : Service() {
                     putString("title", song.title)
                     putString("artist", song.artist)
                     putString("album", song.album)
-                    putLong("durationMs", 0L)
+                    putLong("durationMs", durationMs(song.durationText))
                     putString("durationText", song.durationText)
                     putString("artUri", song.thumbnailUrl)
                 }
@@ -233,6 +233,17 @@ class LauncherBridgeService : Service() {
     override fun onCreate() {
         super.onCreate()
         pushChanges()
+    }
+
+    /** "3:45" / "1:02:03" → миллисекунды; мусор считается нулём. */
+    private fun durationMs(text: String?): Long {
+        if (text.isNullOrBlank()) return 0L
+        var total = 0L
+        for (part in text.split(':')) {
+            val n = part.trim().toLongOrNull() ?: return 0L
+            total = total * 60 + n
+        }
+        return total * 1000
     }
 
     private companion object {

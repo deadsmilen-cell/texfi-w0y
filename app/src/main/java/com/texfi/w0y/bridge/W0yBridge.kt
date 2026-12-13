@@ -23,8 +23,8 @@ object W0yBridge {
     const val MSG_SEARCH = 8
     const val MSG_RECENT = 9
     const val MSG_MOOD = 10
-    const val MSG_PING = 0
-    const val MSG_GET_STATE = 11
+    const val MSG_PING = 11
+    const val MSG_GET_STATE = 12
 
     // client → launcher
     const val CB_VERSION = 100
@@ -33,7 +33,7 @@ object W0yBridge {
     const val CB_QUEUE = 103
     const val CB_SEARCH = 104
     const val CB_ERROR = 105
-    const val CB_PONG = 99
+    const val CB_PONG = 106
 
     const val ERR_UNKNOWN_CMD = 1
     const val ERR_BAD_REQUEST = 2
