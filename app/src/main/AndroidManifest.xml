@@ -29,6 +29,11 @@
     <!-- Автодокачка загрузок: планировщик восстанавливает задание после перезагрузки. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Мост для лаунчера: звать сервис может только приложение с той же подписью. -->
+    <permission
+        android:name="com.texfi.w0y.permission.BRIDGE"
+        android:protectionLevel="signature" />
+
     <application
         android:name=".W0yApplication"
         android:allowBackup="true"
@@ -178,5 +183,13 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/w0y_widget_info" />
         </receiver>
+        <service
+            android:name=".bridge.LauncherBridgeService"
+            android:exported="true"
+            android:permission="com.texfi.w0y.permission.BRIDGE">
+            <intent-filter>
+                <action android:name="com.texfi.w0y.action.BRIDGE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
