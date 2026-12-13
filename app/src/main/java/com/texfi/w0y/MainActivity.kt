@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     com.texfi.w0y.ui.theme.HairlineLook(
                         weight = lookState.weight,
                         corners = lookState.corners,
-                        cover = lookState.cover,
+                        coverShape = lookState.cover,
                         layout = lookState.layout,
                         caps = lookState.caps,
                         density = lookState.density,
