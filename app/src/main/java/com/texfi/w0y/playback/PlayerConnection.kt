@@ -359,11 +359,8 @@ class PlayerConnection @Inject constructor(
 
     fun seekTo(positionMs: Long) = controller?.seekTo(positionMs) ?: Unit
 
-    /** Текущая позиция для внешних мостов (лаунчер, виджет). */
-    val positionMs: Long get() = controller?.currentPosition ?: 0L
-
-    /** Текущая скорость воспроизведения: 1.0 по умолчанию. */
-    val speed: Float get() = controller?.playbackParameters?.speed ?: 1f
+    /** Текущая скорость воспроизведения для внешних мостов (лаунчер, виджет). */
+    val playbackSpeed: Float get() = controller?.playbackParameters?.speed ?: 1f
 
     /**
      * Перемотка на шаг от текущей позиции.

@@ -158,8 +158,8 @@ class LauncherBridgeService : Service() {
                 data =
                     Bundle().apply {
                         putBoolean("isPlaying", state.isPlaying)
-                        putLong("positionMs", player.positionMs)
-                        putFloat("speed", player.speed)
+                        putLong("positionMs", player.positionMs())
+                        putFloat("speed", player.playbackSpeed)
                         putLong("elapsedRealtime", android.os.SystemClock.elapsedRealtime())
                         putInt("queueIndex", state.currentIndex)
                         putBoolean("shuffle", state.shuffle)
