@@ -140,6 +140,16 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
     }
     val playerState by viewModel.player.state.collectAsStateWithLifecycle()
     var playerExpanded by remember { mutableStateOf(false) }
+    // Внешняя ссылка (w0y://player, w0y://search) открывает нужный экран один раз.
+    val shellEvent by viewModel.event.collectAsStateWithLifecycle()
+    LaunchedEffect(shellEvent) {
+        when (shellEvent) {
+            ShellEvent.OPEN_PLAYER -> playerExpanded = true
+            ShellEvent.OPEN_SEARCH -> tab = Tab.SEARCH
+            null -> {}
+        }
+        if (shellEvent != null) viewModel.consumeEvent()
+    }
     var settingsOpen by remember { mutableStateOf(false) }
     var standOpen by remember { mutableStateOf(false) }
     var loginOpen by remember { mutableStateOf(false) }

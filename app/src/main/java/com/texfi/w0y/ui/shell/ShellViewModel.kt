@@ -30,6 +30,9 @@ data class LookState(
     val icons: com.texfi.w0y.data.IconStyle = com.texfi.w0y.data.IconStyle.LINE,
 )
 
+/** Что открыть по внешней ссылке (`w0y://...`): одноразовое событие для оболочки. */
+enum class ShellEvent { OPEN_PLAYER, OPEN_SEARCH }
+
 @HiltViewModel
 class ShellViewModel @Inject constructor(
     val player: PlayerConnection,
@@ -41,6 +44,18 @@ class ShellViewModel @Inject constructor(
     val updateState: StateFlow<com.texfi.w0y.data.UpdateState> = updates.state
     val updateDeferred: StateFlow<String?> = updates.deferredTag
     val whatsNew: StateFlow<com.texfi.w0y.data.WhatsNew?> = updates.whatsNew
+
+    /** Одноразовое событие от deep link; оболочка забирает его и гасит. */
+    private val _event = kotlinx.coroutines.flow.MutableStateFlow<ShellEvent?>(null)
+    val event: StateFlow<ShellEvent?> = _event
+
+    fun onDeepLink(event: ShellEvent) {
+        _event.value = event
+    }
+
+    fun consumeEvent() {
+        _event.value = null
+    }
 
     /** Один раз за запуск, когда приветствие позади: проверка обновлений и «что нового». */
     fun onUpdatesLaunch() {

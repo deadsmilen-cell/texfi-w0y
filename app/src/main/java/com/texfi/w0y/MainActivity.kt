@@ -1,32 +1,39 @@
 package com.texfi.w0y
 
 import android.Manifest
-import android.os.Build
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.texfi.w0y.data.LocalePrefs
 import com.texfi.w0y.data.YouTubeRepository
 import com.texfi.w0y.playback.PlayerConnection
 import javax.inject.Inject
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.getValue
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.texfi.w0y.ui.shell.ShellEvent
 import com.texfi.w0y.ui.shell.ShellViewModel
 import com.texfi.w0y.ui.shell.StyleRevealHost
 import com.texfi.w0y.ui.shell.W0yShell
 import com.texfi.w0y.ui.theme.W0yTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var playerConnection: PlayerConnection
 
     @Inject lateinit var youtube: YouTubeRepository
+
+    private val shellViewModel: ShellViewModel by viewModels()
 
     // Язык подставляется до создания экрана: ресурсы читаются уже при
     // первом кадре, и менять их позже — значит показать один кадр на
@@ -51,8 +58,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        handleDeepLink(intent)
         setContent {
-            val shellViewModel: ShellViewModel = hiltViewModel()
             val theme by shellViewModel.theme.collectAsStateWithLifecycle()
             val accent by shellViewModel.accent.collectAsStateWithLifecycle()
             val customAccent by shellViewModel.customAccent.collectAsStateWithLifecycle()
@@ -65,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     com.texfi.w0y.ui.theme.HairlineLook(
                         weight = lookState.weight,
                         corners = lookState.corners,
-                        coverShape = lookState.cover,
+                        cover = lookState.cover,
                         layout = lookState.layout,
                         caps = lookState.caps,
                         density = lookState.density,
@@ -88,6 +95,48 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
+     * Ссылка открыта в уже живом приложении: singleTop в манифесте
+     * оставляет ту же активити, новый intent приходит сюда.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    /**
+     * Разбор `w0y://...` из внешних приложений (лаунчер, ярлыки, браузер).
+     *
+     * Невалидный вход игнорируется с логом, а не падением: ссылку может
+     * прислать кто угодно.
+     */
+    private fun handleDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "w0y") return
+        when (data.host) {
+            "player" -> shellViewModel.onDeepLink(ShellEvent.OPEN_PLAYER)
+            "search" -> shellViewModel.onDeepLink(ShellEvent.OPEN_SEARCH)
+            "play" -> {
+                val id = data.getQueryParameter("v").orEmpty()
+                if (!id.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+                    Log.w(TAG, "play: неверный videoId")
+                    return
+                }
+                lifecycleScope.launch {
+                    val song = runCatching { youtube.songDetails(id) }.getOrNull()
+                    if (song == null) {
+                        Log.w(TAG, "play: трек не найден")
+                        return@launch
+                    }
+                    playerConnection.play(listOf(song), 0)
+                    shellViewModel.onDeepLink(ShellEvent.OPEN_PLAYER)
+                }
+            }
+            else -> Log.w(TAG, "неизвестная ссылка: $data")
+        }
+    }
+
+    /**
      * Возвращение в приложение — повод перечитать состояние плеера.
      *
      * Пока экран не виден, связь с сервисом может оборваться: другое
@@ -98,5 +147,9 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         playerConnection.refresh()
+    }
+
+    private companion object {
+        const val TAG = "W0yDeepLink"
     }
 }
