@@ -317,6 +317,9 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
                 )
             }
             val navItems = Tab.entries.map { NavItem(stringResource(it.labelRes), it.sprite) }
+            // Модальная шторка перекрывает остров: иначе кнопки навигации
+            // рисуются поверх её нижней части и выбор «застревает» в них.
+            if (modalDim.alpha < 0.001f) {
             if (hair) {
                 // Hairline: парящая панель — мини-плеер и навигация в одном корпусе.
                 com.texfi.w0y.ui.components.HairDock(
@@ -358,6 +361,7 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
                         )
                     }
                 }
+            }
             }
         }
         }

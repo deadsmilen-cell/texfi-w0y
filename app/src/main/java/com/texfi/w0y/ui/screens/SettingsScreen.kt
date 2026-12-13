@@ -551,7 +551,7 @@ private fun ChoiceSheet(visible: Boolean, row: SettingRow?, onDismiss: () -> Uni
         @Suppress("UNCHECKED_CAST")
         val typed = control as SettingControl.Choice<Any?>
         Column(
-            Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp + com.texfi.w0y.ui.components.LocalBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(row.title, style = MaterialTheme.typography.titleMedium, color = colors.text)

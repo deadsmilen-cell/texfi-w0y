@@ -475,6 +475,13 @@ data class W0ySettings(
     val updateCheck: Boolean = true,
     /** Значок состояния (скорость, эквалайзер) в плеере; при умолчаниях он скрыт сам. */
     val playerStateBadge: Boolean = true,
+    /** Токен ListenBrainz: скробблинг идёт, пока он не пуст. */
+    val listenBrainzToken: String = "",
+    /** Ключ приложения Last.fm: его выдаёт регистрация на last.fm/api. */
+    val lastFmApiKey: String = "",
+    val lastFmSecret: String = "",
+    /** Ключ сессии Last.fm: получается после подтверждения входа в браузере. */
+    val lastFmSessionKey: String = "",
     /** Закреплённые настройки, ключи через запятую. */
 )
 
@@ -601,6 +608,10 @@ class SettingsRepository @Inject constructor(
                     weeklyDiscovery = prefs[Keys.WEEKLY_DISCOVERY] ?: d.weeklyDiscovery,
                     updateCheck = prefs[Keys.UPDATE_CHECK] ?: d.updateCheck,
                     playerStateBadge = prefs[Keys.PLAYER_BADGE] ?: d.playerStateBadge,
+                    listenBrainzToken = prefs[Keys.LISTENBRAINZ_TOKEN] ?: d.listenBrainzToken,
+                    lastFmApiKey = prefs[Keys.LASTFM_API_KEY] ?: d.lastFmApiKey,
+                    lastFmSecret = prefs[Keys.LASTFM_SECRET] ?: d.lastFmSecret,
+                    lastFmSessionKey = prefs[Keys.LASTFM_SESSION] ?: d.lastFmSessionKey,
                 )
             }
 
@@ -645,6 +656,14 @@ class SettingsRepository @Inject constructor(
     suspend fun setUpdateCheck(value: Boolean) = put(Keys.UPDATE_CHECK, value)
 
     suspend fun setPlayerStateBadge(value: Boolean) = put(Keys.PLAYER_BADGE, value)
+
+    suspend fun setListenBrainzToken(value: String) = put(Keys.LISTENBRAINZ_TOKEN, value)
+
+    suspend fun setLastFmApiKey(value: String) = put(Keys.LASTFM_API_KEY, value)
+
+    suspend fun setLastFmSecret(value: String) = put(Keys.LASTFM_SECRET, value)
+
+    suspend fun setLastFmSessionKey(value: String) = put(Keys.LASTFM_SESSION, value)
 
     /** Неделя, за которую плейлист «Открытия» уже собран ("2026-W42"). Служебное, в снимок настроек не входит. */
     suspend fun lastDiscoveryWeek(): String = context.dataStore.data.first()[Keys.DISCOVERY_WEEK].orEmpty()
@@ -1045,6 +1064,10 @@ class SettingsRepository @Inject constructor(
         val WEEKLY_DISCOVERY = booleanPreferencesKey("weekly_discovery")
         val UPDATE_CHECK = booleanPreferencesKey("update_check")
         val PLAYER_BADGE = booleanPreferencesKey("player_state_badge")
+        val LISTENBRAINZ_TOKEN = stringPreferencesKey("listenbrainz_token")
+        val LASTFM_API_KEY = stringPreferencesKey("lastfm_api_key")
+        val LASTFM_SECRET = stringPreferencesKey("lastfm_secret")
+        val LASTFM_SESSION = stringPreferencesKey("lastfm_session")
         val DISCOVERY_WEEK = stringPreferencesKey("discovery_week")
         val STATS_BACKFILL = intPreferencesKey("stats_backfill")
         val SCHEMA = intPreferencesKey("settings_schema")

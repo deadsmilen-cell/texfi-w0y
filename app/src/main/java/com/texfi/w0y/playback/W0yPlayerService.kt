@@ -94,6 +94,8 @@ class W0yPlayerService : MediaSessionService() {
 
     @Inject lateinit var readAhead: ReadAhead
 
+    @Inject lateinit var scrobbler: com.texfi.w0y.data.scrobbling.ScrobbleManager
+
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     /** Короткие записи истории, которые должны дойти до базы даже при остановке сервиса. */
@@ -122,6 +124,9 @@ class W0yPlayerService : MediaSessionService() {
     private var listenRowId: Long? = null
     private var listenSavedMs = 0L
     private var listenJob: Job? = null
+    private var listenSong: SongItem? = null
+    private var listenStartedAt = 0L
+    private var listenSubmitted = false
 
     /** Части запуска текущего трека — для разбора «нажал → звук». */
     @Volatile private var firstByteAt: Long = 0L
@@ -720,18 +725,22 @@ class W0yPlayerService : MediaSessionService() {
         listen = session
         listenRowId = null
         listenSavedMs = 0
+        val song =
+            SongItem(
+                id = item.mediaId,
+                title = item.mediaMetadata.title?.toString().orEmpty(),
+                artist = item.mediaMetadata.artist?.toString().orEmpty(),
+                album = item.mediaMetadata.albumTitle?.toString(),
+                thumbnailUrl = item.mediaMetadata.artworkUri?.toString(),
+            )
+        listenSong = song
+        listenStartedAt = System.currentTimeMillis()
+        listenSubmitted = false
+        scrobbler.nowPlaying(song, durationMs = null)
         scope.launch {
             val row =
                 runCatching {
-                    library.remember(
-                        SongItem(
-                            id = item.mediaId,
-                            title = item.mediaMetadata.title?.toString().orEmpty(),
-                            artist = item.mediaMetadata.artist?.toString().orEmpty(),
-                            album = item.mediaMetadata.albumTitle?.toString(),
-                            thumbnailUrl = item.mediaMetadata.artworkUri?.toString(),
-                        ),
-                    )
+                    library.remember(song)
                 }.onFailure { Timber.w(it, "История: строка не записалась") }.getOrNull() ?: return@launch
             if (listen === session) {
                 listenRowId = row
@@ -743,12 +752,22 @@ class W0yPlayerService : MediaSessionService() {
         }
     }
 
+    /** Отправить засчитанное включение скробблерам — один раз на включение. */
+    private fun submitListen(session: ListenSession) {
+        if (listenSubmitted || !session.counted) return
+        listenSubmitted = true
+        val song = listenSong ?: return
+        scrobbler.scrobbled(song, startedAtMs = listenStartedAt, durationMs = session.durationMs)
+    }
+
     /** Закрыть включение: дописать проигранное время. */
     private fun finishListen() {
         val session = listen ?: return
         val row = listenRowId
+        submitListen(session)
         listen = null
         listenRowId = null
+        listenSong = null
         if (row != null && session.listenedMs != listenSavedMs) {
             // Отдельная область: при остановке сервиса `scope` отменяется
             // раньше, чем запись доходит до базы, и последнее включение терялось.
@@ -780,6 +799,8 @@ class W0yPlayerService : MediaSessionService() {
                             playing = player.isPlaying,
                             speed = player.playbackParameters.speed,
                         )
+                    // Порог пройден: скробблим сразу, не дожидаясь переключения.
+                    if (crossed) submitListen(session)
                     val row = listenRowId ?: continue
                     if (crossed || session.listenedMs - listenSavedMs >= LISTEN_SAVE_MS) {
                         listenSavedMs = session.listenedMs
